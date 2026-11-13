@@ -2,7 +2,7 @@
 
 A laptop that died right after a touchpad cleaning, traced down to the charger IC on the motherboard using a multimeter, a boardview file and a long conversation with Claude. This repo documents the whole process: symptoms, measurements, reasoning, mistakes, parts and rework.
 
-> **Status:** **REPAIRED & FULLY RESTORED (November 2026).** The laptop charges to 100%, runs on battery and AC, and has survived days of real-world gaming workloads without issue. See [docs/repair-summary-part2.md](docs/repair-summary-part2.md) and [docs/full-conversation-log.md](docs/full-conversation-log.md) for the complete second-half rework and revival.
+> **Status:** **REPAIRED & FULLY RESTORED (November 2026).** The initial REGN short was fixed by replacing the `BQ24780S` (`PU3000`) and `10 Ω` VCC resistor `PR3007`. Following an accidental probe slip that welded Layer 1 into internal Layer 2 GND and snapped a leg off `PL3000`, the crater was excavated, the inductor rebuilt from internal coil ribs, the Kelvin current-sense loop reconstructed, and the battery socket contact repaired. The laptop charges to 100%, runs on battery and AC, and has been running stably under daily workload.
 
 ---
 
@@ -11,8 +11,8 @@ A laptop that died right after a touchpad cleaning, traced down to the charger I
 - **Laptop:** ASUS TUF Gaming A15 2024 refresh (FA507UV), board `DA0NJSMBAF0` rev F (Quanta "NJS").
 - **Symptom:** completely dead after the battery was disconnected and the touchpad area cleaned with 99% IPA. No charge LED, no fan, no reaction to a charger or to USB-C PD.
 - **Charger and DC jack are fine** (20 V on the board).
-- **Root cause hypothesis:** the TI **BQ24780S** charger IC never starts. Its internal 6 V regulator (REGN) sits at **1.23 V**, and REGN measures **71 Ω to ground** (should be tens of kΩ). So the input MOSFET gate is never driven and the board never gets power. The battery also reads 0 V, probably because its protection tripped.
-- **Suspects:** either the REGN capacitor `PC3012` (4.7 µF, 0402) or the charger IC itself. The cheap fix is replacing the capacitor, otherwise the IC.
+- **Part 1 root cause:** the TI **BQ24780S** charger IC (`PU3000`) had an internal short on its 6 V regulator rail (**REGN = 1.23 V**, **71 Ω to ground**), and its 10 Ω VCC filter resistor (`PR3007`) had burned high-resistance (**10 kΩ**).
+- **Part 2 complications & fix:** replacing `PU3000` and `PR3007` restored boot on AC, but probing the battery sense resistor caused a 16.6 V probe-slip spark that shorted `+CHG_V` to Layer 2 GND (**1.2 Ω**) and snapped `PL3000`'s rear leg. Excavating the crater, rebuilding `PL3000` from internal coil ribs, rerouting `SRN`/`SRP` Kelvin sense traces onto clean PCB copper with a calibrated copper shunt, and fixing a melted contact in battery socket `PCN5701` restored full charging and battery operation.
 
 ---
 
@@ -158,10 +158,13 @@ What happened in practice: the capacitor was stubborn to remove (it needed paste
 ## Repo contents
 
 ```
-README.md                 this write-up
-docs/chat-log.md          condensed log of the whole conversation
-docs/repair-summary.md    one-page handoff summary
-images/                   board photos and annotated measurement points
+README.md                      this write-up (Part 1 diagnosis + Part 2 rework & revival)
+docs/chat-log.md               Part 1 condensed log (diagnosis with Claude)
+docs/chat-log-part2.md         Part 2 condensed log (rework & revival with Antigravity)
+docs/repair-summary.md         Part 1 one-page handoff summary
+docs/repair-summary-part2.md   Part 2 technical summary
+docs/full-conversation-log.md  unabridged Part 2 transcript
+images/                        board photos and annotated measurement/repair diagrams
 ```
 
 ## Notes on the files
@@ -171,20 +174,73 @@ images/                   board photos and annotated measurement points
 
 ---
 
-## Part 2 – Rework, Excavation, Inductor Rebuild & Revival
+## Rework & Revival (Part 2 – Antigravity)
 
-The second half of this repair traversed several extreme hurdles and successfully brought the motherboard back to 100% operation:
+Where Part 1 ended with `PC3012` replaced and still reading continuity across its pads, Part 2 covers the chip swap, an accidental short circuit, multi-layer PCB excavation, and full restoration.
 
-1. **BQ24780S IC Replacement:** The old charger IC was desoldered with hot air, a new chip was mounted, and a VCC bridge at PR3007 was cleared, bringing REGN to **6.0 V** and restoring VIN.
-2. **Layer 2 Ground Short Excavation:** A slipped probe caused a 16.6 V short that melted surface copper into the internal ground plane (1.2 Ω dead short). The burned FR4 crater around PC3060 was mechanically excavated and insulated with Kapton tape.
-3. **Inductor Coil Rib Rebuild:** The main 2.2 µH buck inductor (PL3000) had its rear SMD leg snapped off. Rather than using unsuitable router donor inductors, a bridge was soldered directly into the exposed internal copper coil ribs.
-4. **Kelvin Sense Trace Reconstruction:** Solder mask was scraped off the SRN and SRP surface traces in clean PCB territory to restore current sense feedback across a calibrated copper shunt wire.
-5. **Battery Socket Harness Repair:** Deformed pins and melted nylon slag in battery connector PCN5701 were repaired, restoring 14.5 V to BAT+ and pulling BAT_PRS# low.
+### 1. Replacing the BQ24780S (`PU3000`) and `PR3007` (10 Ω)
+Removing `PC3012` again showed the empty REGN pad still measured **75 Ω to ground**, proving the short was inside the `PU3000` chip.
+- Masked the surrounding SMD components with Kapton tape, desoldered the old BQ24780S with hot air, and soldered the replacement chip and `PC3012`.
+- After reflow and IPA cleaning, **REGN to ground jumped to 55 kΩ** (short cleared).
+- `PR3007` (the 10 Ω VCC filter resistor feeding Pin 28) measured **10 kΩ** out of circuit—it had burned high-resistance during the original failure. Temporarily bridging it and later fitting a `10R0` resistor brought **VCC = 19 V**, **REGN = 6.0 V**, **ACDET = 2.6 V**, and **VIN = 19 V**.
 
-![Repaired laptop running in BIOS](images/21-workbench-laptop-running.jpg)
+![New BQ24780S soldered in place](images/10-new-bq24780s-soldered.jpg)
+![Corrected BQ24780S and REGN layout](images/d02-corrected-bq24780s-regn.png)
 
-### Full Documentation Links
-- **[docs/repair-summary.md](docs/repair-summary.md)**: Initial diagnosis and measurements leading to the BQ24780S discovery.
-- **[docs/repair-summary-part2.md](docs/repair-summary-part2.md)**: Detailed technical breakdown of the rework, excavation, inductor rebuild, and charging circuit revival.
-- **[docs/chat-log.md](docs/chat-log.md)**: Condensed initial chat log with Claude.
-- **[docs/full-conversation-log.md](docs/full-conversation-log.md)**: Complete chronological transcript of the entire interactive repair journey with Antigravity (Google DeepMind).
+### 2. Standby rails (`+5V_S5` / `+3V_S5`) and first BIOS POST
+Checking `PL1000` (5 V) and `PL1001` (3.3 V) confirmed both standby rails were alive, and after reseating an unseated keyboard/power-button ribbon cable, **the laptop posted into BIOS** on the AC adapter.
+
+![First BIOS POST on AC adapter](images/11-first-bios-post-ac-only.jpg)
+
+### 3. The charging fault and accidental probe-slip spark
+Once reassembled, the laptop ran on AC but the battery stayed at 5–6% without taking a charge. While probing around current sense resistor `PR3023` (10 mΩ) at 16.6 V, the multimeter probe slipped and bridged `+CHG_V` to the adjacent GND plane at capacitor `PC3060`.
+- An intense spark/flash welded Layer 1 copper into internal Layer 2 GND, creating a **1.2 Ω dead short to ground** across `BAT+` and `+CHG_V`.
+- Attempting to solder a wire shunt without full crater isolation caused a second flash when reconnecting the battery, destroying the original Kelvin sense vias.
+
+![Probe-slip burn crater at PC3060 and PR3023](images/12-probe-slip-crater-burn.jpg)
+![Crater insulated with Kapton tape](images/13-crater-excavation-kapton.jpg)
+
+### 4. Crater excavation, inductor rebuild & Kelvin trace reconstruction
+Instead of condemning the board, the charging path was rebuilt step by step:
+1. **Layer 2 excavation:** Desoldered `PC3060` and the remains of `PR3023`, mechanically scraped and peeled the melted copper flap away from Layer 2 GND, and insulated the crater floor with multi-layer Kapton tape. Resistance to GND climbed back to **> 2000 kΩ**.
+2. **Inductor coil-rib rebuild:** The rear SMD leg of `PL3000` (2.2 µH / 8 A) snapped off flush. Donor router inductors (`4R7`, `6R8`, `100`) had the wrong inductance and ~2 A saturation ratings, so the outer coating on the original `2R2` core was scraped back to expose the internal copper winding ribs and bridged to the `24780-LX` pad with solder.
+3. **Kelvin sense traces & shunt:** Cut the shorted crater sense vias, scraped solder mask off the `SRN` (left) and `SRP` (right) surface traces in undamaged blue PCB territory, and arched a calibrated 2–3 strand copper shunt wire over Kapton tape from Fuse `PF5701` (`BAT+`) to `PL3000` (`+CHG_V`).
+
+| Check (unpowered) | Result |
+|---|---|
+| Fuse `PF5701` (`BAT+`) to GND | > 2000 kΩ (no beep) |
+| Inductor `PL3000` (`+CHG_V`) to GND | > 2000 kΩ (no beep) |
+| Top inductor pad (`24780-LX`) to GND | ~470 kΩ – 1500 kΩ (normal cap charging) |
+| Across shunt (Fuse to Inductor bottom pad) | 0.0–0.1 Ω (solid beep) |
+
+![Scratched Kelvin sense traces](images/14-scratched-kelvin-sense-traces.jpg)
+![Snapped rear leg of PL3000](images/15-snapped-inductor-leg.jpg)
+![Inductor repaired with jumper to internal coil ribs](images/16-inductor-repaired-jumper.jpg)
+![Step-by-step final connection map](images/d03-step-by-step-final-connection.png)
+![Shunt wire bridge arched over Kapton tape](images/17-shunt-wire-bridge-installed.jpg)
+
+### 5. Solving the 14.5 V battery connector mystery
+With the shunt wired, the charger output jumped between **15.5 V and 17.4 V** ("battery hunting"), BIOS showed **0%**, and the orange LED blinked identically whether the battery was plugged in or not—yet the unplugged battery cable measured a healthy **14.6 V**.
+- Measuring from the **red wire terminal on the plugged-in cable** to chassis GND gave **14.5 V**, while chassis GND to the top pad of `PF5701` gave **~0 V**, and measuring directly between the **red wire terminal and `PF5701`** gave **14 V**—proving the black ground pins were seated, but an open mechanical gap existed on the positive pins.
+- Inspection revealed melted plastic on the right corner of socket `PCN5701` and a ragged front lip on the white plug preventing Pins 1 & 2 (`P_MBAT`) from seating. Pressing the plug down immediately brought 14 V to `PF5701` (pulling `BAT_PRS#` low via `PQ5705`) and BIOS showed **Battery at 23%**.
+
+![Fuse PF5701 Pin 1 vs Pin 2 test map](images/d05-fuse-pf5701-test.png)
+![Charred corner of battery socket PCN5701](images/18-charred-battery-socket-pins.jpg)
+![Melted front lip on white battery plug](images/19-battery-cable-plug-damage.jpg)
+
+### 6. Final verification, cleanup & shielding
+After repairing the plug seating and securing the harness with Kapton tape, the laptop **powered on with and without the AC charger and actively charged the battery**. Both sides of the motherboard were scrubbed with 99% IPA and inspected for stray copper hairs, full Kapton shields were applied (with screw-hole ground donuts cleared), and the laptop has been running stably under daily use.
+
+![BIOS showing battery at 23% and actively charging](images/20-success-bios-charging-23pct.jpg)
+![Repaired laptop running on workbench](images/21-workbench-laptop-running.jpg)
+![Cleaned motherboard back side](images/23-cleaned-board-back.jpg)
+![Final Kapton insulation shield](images/24-final-kapton-insulation-bottom.jpg)
+
+---
+
+## Mistakes and lessons from Part 2
+
+- **Don't probe live 16 V high-current nodes without an insulated probe tip:** A 1 mm slip across `PR3023` and `PC3060` welded copper into Layer 2 GND and nearly totaled the board.
+- **Account for multimeter lead offset:** Cheap meters can show ~4.9 Ω with probes shorted together; subtracting lead offset prevents misreading healthy mΩ paths.
+- **Measuring voltage from a plugged-in cable's red wire to chassis GND only proves the ground side is connected:** It does not prove positive voltage is crossing into the board—always measure across the connector interface (`red wire` $\rightarrow$ `fuse`) to catch an open pin contact.
+- **Clear Kapton tape off copper screw-hole rings:** Those copper donuts are chassis ground points; covering them insulates the motherboard from chassis ground and risks tearing the tape when driving screws.
