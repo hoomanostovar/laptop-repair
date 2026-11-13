@@ -2,7 +2,7 @@
 
 A laptop that died right after a touchpad cleaning, traced down to the charger IC on the motherboard using a multimeter, a boardview file and a long conversation with Claude. This repo documents the whole process: symptoms, measurements, reasoning, mistakes, parts and rework.
 
-> **Status:** the diagnosis points to the charger controller's internal regulator rail (REGN). Rework was in progress when this chat ended. **TODO: add the final outcome here.**
+> **Status:** **REPAIRED & FULLY RESTORED (November 2026).** The laptop charges to 100%, runs on battery and AC, and has survived days of real-world gaming workloads without issue. See [docs/repair-summary-part2.md](docs/repair-summary-part2.md) and [docs/full-conversation-log.md](docs/full-conversation-log.md) for the complete second-half rework and revival.
 
 ---
 
@@ -168,3 +168,23 @@ images/                   board photos and annotated measurement points
 
 - The full motherboard boardview (`.cad`) is **not** included. It is ASUS/Quanta intellectual property.
 - The photos exclude the screenshots of shopping carts, and any photo showing a drive serial number.
+
+---
+
+## Part 2 – Rework, Excavation, Inductor Rebuild & Revival
+
+The second half of this repair traversed several extreme hurdles and successfully brought the motherboard back to 100% operation:
+
+1. **BQ24780S IC Replacement:** The old charger IC was desoldered with hot air, a new chip was mounted, and a VCC bridge at PR3007 was cleared, bringing REGN to **6.0 V** and restoring VIN.
+2. **Layer 2 Ground Short Excavation:** A slipped probe caused a 16.6 V short that melted surface copper into the internal ground plane (1.2 Ω dead short). The burned FR4 crater around PC3060 was mechanically excavated and insulated with Kapton tape.
+3. **Inductor Coil Rib Rebuild:** The main 2.2 µH buck inductor (PL3000) had its rear SMD leg snapped off. Rather than using unsuitable router donor inductors, a bridge was soldered directly into the exposed internal copper coil ribs.
+4. **Kelvin Sense Trace Reconstruction:** Solder mask was scraped off the SRN and SRP surface traces in clean PCB territory to restore current sense feedback across a calibrated copper shunt wire.
+5. **Battery Socket Harness Repair:** Deformed pins and melted nylon slag in battery connector PCN5701 were repaired, restoring 14.5 V to BAT+ and pulling BAT_PRS# low.
+
+![Repaired laptop running in BIOS](images/21-workbench-laptop-running.jpg)
+
+### Full Documentation Links
+- **[docs/repair-summary.md](docs/repair-summary.md)**: Initial diagnosis and measurements leading to the BQ24780S discovery.
+- **[docs/repair-summary-part2.md](docs/repair-summary-part2.md)**: Detailed technical breakdown of the rework, excavation, inductor rebuild, and charging circuit revival.
+- **[docs/chat-log.md](docs/chat-log.md)**: Condensed initial chat log with Claude.
+- **[docs/full-conversation-log.md](docs/full-conversation-log.md)**: Complete chronological transcript of the entire interactive repair journey with Antigravity (Google DeepMind).
