@@ -1,8 +1,8 @@
-# Reviving a dead ASUS TUF A15 (FA507UV) – board-level diagnosis with an AI assistant
+# Reviving two dead ASUS laptops – board-level diagnosis with an AI assistant
 
-A laptop that died right after a touchpad cleaning, traced down to the charger IC on the motherboard using a multimeter, a boardview file and a long conversation with Claude. This repo documents the whole process: symptoms, measurements, reasoning, mistakes, parts and rework.
+A dead **ASUS TUF A15 (FA507UV)** revived from a shorted charger IC and a melted multi-layer motherboard crater—followed by a bonus board-level revival of a dead **ASUS Vivobook 16 (R1605PA / X1605EA REV. 2.0)** using the spare `BQ24780S` chip from the same AliExpress order. This repo documents the whole process: symptoms, measurements, AI-annotated board diagrams, mistakes (including AI coordinate offsets), parts, rework, and full chat logs.
 
-> **Status:** **REPAIRED & FULLY RESTORED (November 2026).** The initial REGN short was fixed by replacing the `BQ24780S` (`PU3000`) and `10 Ω` VCC resistor `PR3007`. Following an accidental probe slip that welded Layer 1 into internal Layer 2 GND and snapped a leg off `PL3000`, the crater was excavated, the inductor rebuilt from internal coil ribs, the Kelvin current-sense loop reconstructed, and the battery socket contact repaired. The laptop charges to 100%, runs on battery and AC, and has been running stably under daily workload.
+> **Status:** **BOTH LAPTOPS REPAIRED & REVIVED (November 2026).** On the TUF A15, replacing `BQ24780S` (`PU3000`) and `10 Ω` `PR3007` fixed the dead board, and after a 16.6 V probe-slip crater welded Layer 1 into internal Layer 2 GND, excavating the crater, rebuilding `PL3000` from internal coil ribs, reconstructing the Kelvin sense loop, and fixing battery socket `PCN5701` restored full Windows boot and charging. Using the second `BQ24780S` chip and bypassing a punctured input MOSFET then revived the dead Vivobook 16 into BIOS and Windows (just needing a new battery).
 
 ---
 
@@ -158,19 +158,21 @@ What happened in practice: the capacitor was stubborn to remove (it needed paste
 ## Repo contents
 
 ```
-README.md                      this write-up (Part 1 diagnosis + Part 2 rework & revival)
+README.md                      this write-up (TUF Part 1 + Part 2 + Vivobook Part 3 + gallery)
 docs/chat-log.md               Part 1 condensed log (diagnosis with Claude)
 docs/chat-log-part2.md         Part 2 condensed log (rework & revival with Antigravity)
+docs/chat-log-part3-vivobook.md Full Part 3 transcript (ASUS Vivobook 16 R1605PA revival)
 docs/repair-summary.md         Part 1 one-page handoff summary
 docs/repair-summary-part2.md   Part 2 technical summary
 docs/full-conversation-log.md  unabridged Part 2 transcript
-images/                        board photos and annotated measurement/repair diagrams
+images/                        board photos, AI test-point maps, and Vivobook repair diagrams
+images/gallery/                10 Swedish summary collages used in the SweClockers competition entry
 ```
 
 ## Notes on the files
 
 - The full motherboard boardview (`.cad`) is **not** included. It is ASUS/Quanta intellectual property.
-- The photos exclude the screenshots of shopping carts, and any photo showing a drive serial number.
+- The photos exclude checkout screenshots and any photo showing an SSD/drive serial number.
 
 ---
 
@@ -232,15 +234,62 @@ With the shunt wired, the charger output jumped between **15.5 V and 17.4 V** ("
 After repairing the plug seating and securing the harness with Kapton tape, the laptop **powered on with and without the AC charger and actively charged the battery**. Both sides of the motherboard were scrubbed with 99% IPA and inspected for stray copper hairs, full Kapton shields were applied (with screw-hole ground donuts cleared), and the laptop has been running stably under daily use.
 
 ![BIOS showing battery at 23% and actively charging](images/20-success-bios-charging-23pct.jpg)
-![Repaired laptop running on workbench](images/21-workbench-laptop-running.jpg)
+![TUF A15 booted into Windows and actively charging at 42%](images/27-tuf-running-windows-42pct.jpg)
+![Light shining through the excavated motherboard crater](images/26-tuf-crater-light-through-board.jpg)
 ![Cleaned motherboard back side](images/23-cleaned-board-back.jpg)
 ![Final Kapton insulation shield](images/24-final-kapton-insulation-bottom.jpg)
+
+### Additional TUF AI diagnostic & repair blueprints
+- [Solder-bridge inspection (`PU3000` vs factory)](images/d15-pu3000-solder-bridge-inspection.png)
+- [Standby rails (`PL1000` +5 V, `PL1001` +3.3 V) & `PR3000`](images/d13-power-rails-standby-coils.png)
+- [DDR5 & standby rails + `DOOR_OPER_CUT#` sensor check](images/d17-ram-standby-rails.png)
+- [Topside live charging test map (`PL3000`, `PR3023`, `PF5701`)](images/d14-topside-live-charging-test-map.png)
+- [Super-zoom crater short autopsy](images/d11-superzoom-short-locations.png)
+- [Kapton wiring & Kelvin trace blueprint](images/d12-kapton-wiring-blueprint.png)
 
 ---
 
 ## Mistakes and lessons from Part 2
 
+- **Gemini 3.8 Flash coordinate offset on board close-ups:** While Gemini 3.8 Flash (`High`) reasoned well in text during Oct 23–27, its visual bounding boxes and probe arrows on zoomed motherboard photos repeatedly suffered from large coordinate offsets—pointing at blank PCB traces, mislabeling `PL1000`, pointing out a transistor as `PR3000`, and missing pads around `PR3020` (`3R3`) until manually corrected and switched to a stronger model ([see offset example](images/d16-pr3020-offset-example.png)). Always cross-check AI photo overlays against silkscreen/boardview before soldering or probing!
 - **Don't probe live 16 V high-current nodes without an insulated probe tip:** A 1 mm slip across `PR3023` and `PC3060` welded copper into Layer 2 GND and nearly totaled the board.
 - **Account for multimeter lead offset:** Cheap meters can show ~4.9 Ω with probes shorted together; subtracting lead offset prevents misreading healthy mΩ paths.
 - **Measuring voltage from a plugged-in cable's red wire to chassis GND only proves the ground side is connected:** It does not prove positive voltage is crossing into the board—always measure across the connector interface (`red wire` $\rightarrow$ `fuse`) to catch an open pin contact.
 - **Clear Kapton tape off copper screw-hole rings:** Those copper donuts are chassis ground points; covering them insulates the motherboard from chassis ground and risks tearing the tape when driving screws.
+
+---
+
+## Bonus Revival (Part 3 – ASUS Vivobook 16 `R1605PA` / `X1605EA REV. 2.0`)
+
+Having bought a 2-pack of `BQ24780S` chips for ~13 kr, the spare chip went straight into reviving a second completely dead laptop—a girlfriend's **ASUS Vivobook 16 (`R1605PA-MB155W`, board `X1605EA REV. 2.0`)** with 0 V on `AC_BAT_SYS` (`R010`), a collapsed LDO (`REGN = 0.5 V`), and a punctured second input MOSFET (`1.5 Ω` Gate-Source short).
+
+1. **Replaced charging controller (`BQ24800` $\rightarrow$ spare `BQ24780S`):** Reflowed VCC (`Pin 28`) and PGND (`Pin 22`), bringing **REGN = 6.0 V**, **ACOK = 5.0 V**, and restoring **1.2 V** DDR4 (`PL8601`).
+2. **Input MOSFET bypass at DC-IN:** Removed the shorted second input MOSFET and bridged `20 V` directly across to `R010` using a heavy-duty copper jumper.
+3. **Kapton insulation & BIOS revival:** Insulated both the `BQ` IC / `J6002` battery connector side and the DC-IN MOSFET bypass with Kapton tape—bringing the Vivobook straight into **ASUS BIOS** (only needing a fresh battery pack).
+
+👉 **Full transcript:** [docs/chat-log-part3-vivobook.md](docs/chat-log-part3-vivobook.md)
+
+![Vivobook CAD boardview annotated](images/v01-vivobook-boardview-top-annotated.png)
+![Vivobook MOSFET bypass guide](images/v02-vivobook-m1-m2-bypass-guide.jpg)
+![Vivobook BQ24800 test points](images/v03-vivobook-bq24800-annotated.jpg)
+![Vivobook post-solder verification](images/v04-vivobook-post-solder-bq-check.jpg)
+![Vivobook spark diagnostic points](images/v05-vivobook-spark-diagnostic-points.jpg)
+![Vivobook Kapton insulation completed](images/v06-vivobook-kapton-insulation-completed.jpg)
+![Vivobook 16 revived into ASUS BIOS](images/v07-vivobook-bios-revived.jpg)
+
+---
+
+## SweClockers Competition Summary Gallery (Swedish)
+
+The 10 annotated summary collages created for the [SweClockers "Gick inte. Nu går det." entry](https://projekt.sweclockers.com/asus/bidrag/a2ba2e7d-05c0-41e3-9b10-368906067c2f) are archived in [`images/gallery/`](images/gallery):
+
+1. [01_jag_ar_redskapet_ai_ar_hjarnan.jpg](images/gallery/01_jag_ar_redskapet_ai_ar_hjarnan.jpg)
+2. [02_verktyg_och_priser.jpg](images/gallery/02_verktyg_och_priser.jpg)
+3. [03_krater_och_skalpellkirurgi.jpg](images/gallery/03_krater_och_skalpellkirurgi.jpg)
+4. [04_ai_diagnos_bq24780s.jpg](images/gallery/04_ai_diagnos_bq24780s.jpg)
+5. [05_mikrokomponenter_pa_fingret.jpg](images/gallery/05_mikrokomponenter_pa_fingret.jpg)
+6. [06_ai_matpunkter_och_sakerhetssensor.jpg](images/gallery/06_ai_matpunkter_och_sakerhetssensor.jpg)
+7. [07_rekonstruktion_och_badkarssaker.jpg](images/gallery/07_rekonstruktion_och_badkarssaker.jpg)
+8. [08_ai_kraterobduktion_och_kopplingsschema.jpg](images/gallery/08_ai_kraterobduktion_och_kopplingsschema.jpg)
+9. [09_vivobook_ai_boardview_och_brygga.jpg](images/gallery/09_vivobook_ai_boardview_och_brygga.jpg)
+10. [10_flickvans_vivobook_lever.jpg](images/gallery/10_flickvans_vivobook_lever.jpg)
